@@ -57,7 +57,7 @@ export const mockOverview = {
 };
 
 export const mockBaseline = { balance: { opening_date: "2026-12-01", opening_cash_minor: "420000", coverage_through: "2027-01-31" }, version: 1, financial_revision: 1 };
-export const mockConstraints = { items: [{ id: "policy-1", is_default: true, reserve_minor: "150000", owner: { kind: "owner" }, scenarios: [], strategy_space: { offer_ids: [] } }], next_cursor: null };
+export const mockConstraints = { items: [{ id: "policy-1", is_default: true, reserve_minor: "150000", owner: { kind: "owner", priorities: ["cash_preservation"], target_scenario: "base", min_order_profit_minor: "0", max_financing_cost_minor: "5000" }, scenarios: [], strategy_space: { offer_ids: [] } }], next_cursor: null };
 
 export function mockResponse<T>(path: string, method: string, body?: unknown): T {
   if (path === "/auth/me" || path === "/auth/signin" || path === "/auth/signup") return mockSession as T;
