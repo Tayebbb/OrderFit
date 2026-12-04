@@ -16,7 +16,12 @@ test("demo routes, pipeline search and role switching work without network servi
     } else await route.continue();
   });
   await page.goto("/auth/signin");
-  await page.getByRole("button", { name: "Open demo" }).click();
+  await page.getByRole("button", { name: "Fill demo credentials" }).click();
+  await page.getByLabel("Password", { exact: true }).fill("wrong-demo-password");
+  await page.getByRole("button", { name: "Log in", exact: true }).click();
+  await expect(page.getByRole("alert").getByText("Invalid email or password.")).toBeVisible();
+  await page.getByRole("button", { name: "Fill demo credentials" }).click();
+  await page.getByRole("button", { name: "Log in", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Cash Flow", exact: true })).toBeVisible();
   const skipTour = page.getByRole("button", { name: "Skip Tour" }).first();
   if (await skipTour.isVisible()) await skipTour.click();

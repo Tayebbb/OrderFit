@@ -13,6 +13,7 @@ import { signInWithPasskey } from "@/lib/passkeys";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { toast } from "@/lib/toast";
 import { demoService } from "@/lib/mock/service";
+import { demoLogin } from "@/lib/mock/data";
 
 export default function SignInPage() {
   const router = useRouter();
@@ -89,7 +90,16 @@ export default function SignInPage() {
             Log In
           </h1>
 
-          {/* Form */}
+          <div className="mb-4 space-y-2 rounded-xl border border-neutral-200 p-3 text-sm dark:border-neutral-700">
+            <p className="font-semibold">Judge demo login</p>
+            <p>Email <code>{demoLogin.email}</code></p>
+            <p>Password <code>{demoLogin.password}</code></p>
+            <button type="button" className="underline" onClick={() => {
+              setEmail(demoLogin.email);
+              setPassword(demoLogin.password);
+              setError("");
+            }}>Fill demo credentials</button>
+          </div>
           <button type="button" className="mb-4 rounded-xl border px-4 py-2 text-sm font-semibold" onClick={() => {
             resetSessionState(queryClient);
             setCachedSession(demoService().signIn());

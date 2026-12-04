@@ -1,7 +1,7 @@
 import type { AccountView, ConfirmedInputV1, CustomerView, DealView, DraftInputs, EvaluationResultV1, ExportView, ForkRequest, ForkView, InvoiceInput, InvoiceView, Member, Notification, Operation, Review, SessionView, UserProfile } from "../generated-api";
 import type { DocumentView, ExtractedField } from "../documents-api";
 import {
-  demoBusinessId, demoRoles, draft, mockBaseline, mockBusiness, mockConstraints,
+  demoBusinessId, demoLogin, demoRoles, draft, mockBaseline, mockBusiness, mockConstraints,
   mockCustomers, mockDeals, mockEvaluation, mockOverview, mockSession, series, type DemoRole,
 } from "./data";
 import { demoApproval, demoApprovalCode, demoRun, draftBundle, draftMessage, emptyWorkflows, expiresSoon, sampleReply } from "./workflows";
@@ -125,8 +125,10 @@ export function createDemoService(storage?: Pick<Storage, "getItem" | "setItem">
         return state.session;
       }
       if (business === "signin" || business === "signup" || (business === "invitations" && resource === "accept")) {
-        const role = demoRoles.find(item => item === input.role) ?? "owner";
-        return signIn(role, typeof input.email === "string" ? input.email : undefined);
+        const email = typeof input.email === "string" ? input.email.trim().toLowerCase() : undefined;
+        if (business === "signin" && email === demoLogin.email && input.password !== demoLogin.password)
+          throw new DemoError("Use the displayed demo password.", "INVALID_CREDENTIALS", 401);
+        return signIn("owner", email);
       }
       if (business === "signout") return save(state.session = null);
       if (business === "profile" && state.session) {

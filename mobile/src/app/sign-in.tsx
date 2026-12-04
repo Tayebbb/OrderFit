@@ -10,7 +10,7 @@ import { fonts, radius, shadow } from '@/constants/theme';
 import { ApiError, NetworkError } from '@/lib/api/client';
 import { useSession } from '@/lib/auth/session';
 import { usePrefs, type StringKey } from '@/lib/i18n';
-import { mockMembers } from '@/lib/mock/data';
+import { demoLogin, mockMembers } from '@/lib/mock/data';
 
 export default function SignIn() {
   const { colors, t, lang, setLang } = usePrefs();
@@ -73,6 +73,16 @@ export default function SignIn() {
             </View>}
             <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.line }, shadow.signInCard, wide && styles.cardWide]}>
               <Text accessibilityRole="header" style={[styles.title, { color: colors.ink }]}>{t('signInTitle')}</Text>
+              <View style={styles.register}>
+                <Text style={{ color: colors.ink }}>Judge demo login</Text>
+                <Text style={{ color: colors.ink }}>Email {demoLogin.email}</Text>
+                <Text style={{ color: colors.ink }}>Password {demoLogin.password}</Text>
+                <Button variant="outline" label="Fill demo credentials" onPress={() => {
+                  setEmail(demoLogin.email);
+                  setPassword(demoLogin.password);
+                  setError(null);
+                }} />
+              </View>
               <View style={styles.form}>
                 <Field ref={emailInput} label={t('email')} value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email"
                   error={attempted && !email.trim() ? t('enterEmail') : undefined}
@@ -87,7 +97,7 @@ export default function SignIn() {
                 <Text style={{ color: colors.ink }}>Demo access · choose a role</Text>
                 {mockMembers.map((member) => (
                   <Button key={member.user_id} variant="outline" label={member.role.replaceAll('_', ' ')}
-                    onPress={() => void signIn(member.email, 'demo')} />
+                    onPress={() => void signIn(member.email, demoLogin.password)} />
                 ))}
               </View>
               <View style={[styles.register, { borderTopColor: colors.lineSoft }]}>

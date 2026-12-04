@@ -2,12 +2,13 @@ import type { BusinessOverviewView, ConstraintsView, CustomerView, DealView, Eva
 
 /** Synthetic data for the standalone web build. */
 export const demoBusinessId = "00000000-0000-4000-8000-000000000001";
+export const demoLogin = { email: "demo@orderfit.local", password: "demo" } as const;
 export const demoRoles = ["owner", "commercial_lead", "risk_officer", "auditor", "viewer", "admin"] as const;
 export type DemoRole = typeof demoRoles[number];
 export const demoOrderIds = ["00000000-0000-4000-8000-000000000041", "00000000-0000-4000-8000-000000000039"];
 export const mockSession: SessionView = {
   user_id: "demo-user",
-  email: "demo@orderfit.local",
+  email: demoLogin.email,
   profile: { full_name: "Demo Owner", preferences: { timezone: "Asia/Dhaka", language: "en", in_app_notifications: true } },
   profile_version: 1,
   memberships: [{ business_id: demoBusinessId, business_name: "Sunrise Apparel", role: "owner" }],

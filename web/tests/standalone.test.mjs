@@ -11,12 +11,15 @@ registerHooks({
 });
 
 const { createDemoService } = await import("../lib/mock/service.ts");
-const { demoBusinessId, demoOrderIds } = await import("../lib/mock/data.ts");
+const { demoBusinessId, demoLogin, demoOrderIds } = await import("../lib/mock/data.ts");
 const scope = `/businesses/${demoBusinessId}`;
 
 test("demo roles control access and sign-out clears the local session", () => {
   const demo = createDemoService();
   assert.throws(() => demo.request("/auth/me", "GET"), { status: 401 });
+  assert.throws(() => demo.request("/auth/signin", "POST", { ...demoLogin, password: "incorrect" }), { code: "INVALID_CREDENTIALS" });
+  assert.throws(() => demo.request("/auth/me", "GET"), { status: 401 });
+  assert.equal(demo.request("/auth/signin", "POST", demoLogin).memberships[0].role, "owner");
   demo.signIn("viewer");
   assert.throws(() => demo.request(`${scope}/deals`, "POST"), { status: 403 });
   assert.throws(() => demo.request("/admin/capabilities", "GET"), { status: 403 });

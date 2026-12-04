@@ -9,7 +9,7 @@ npm ci
 npm run dev
 ```
 
-Open `http://localhost:3000`, go to Log In, and choose **Open demo**. Change roles from the workspace header. Web demo orders and edits are saved in this browser. For a production preview, run `npm run build` followed by `npm start`. Next.js serves the frontend pages locally.
+Open `http://localhost:3000`, go to Log In, and use **demo@orderfit.local** with password **demo**. Select **Fill demo credentials** to prefill the form or **Open demo** for one-click access. Change roles from the workspace header. Web demo orders and edits are saved in this browser. For a production preview, run `npm run build` followed by `npm start`. Next.js serves the frontend pages locally.
 
 ## Checks
 

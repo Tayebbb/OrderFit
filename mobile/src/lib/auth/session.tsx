@@ -14,7 +14,7 @@ import {
 import { clearToken, getToken, setToken } from '@/lib/auth/token-store';
 import { config } from '@/lib/config';
 import { startMockCashSettings } from '@/lib/mock/cash-settings';
-import { mockMembers, mockSession } from '@/lib/mock/data';
+import { demoLogin, mockMembers, mockSession } from '@/lib/mock/data';
 
 export type { SessionState, SignOutOutcome };
 
@@ -92,7 +92,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const signIn = useCallback(
     async (email: string, password: string) => {
       if (config.dataMode === 'mock') {
-        const demoEmail = email.toLowerCase();
+        const demoEmail = email.trim().toLowerCase();
+        const member = mockMembers.find((entry) => entry.email === demoEmail);
+        if ((demoEmail === demoLogin.email || member) && password !== demoLogin.password) {
+          throw new ApiError('Use the displayed demo password.', 'INVALID_CREDENTIALS', 401);
+        }
         if (demoAccounts.has(demoEmail)) {
           const businessId = `demo:${demoEmail}`;
           setState({
@@ -105,8 +109,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           });
           return;
         }
-        const member = mockMembers.find((entry) => entry.email === demoEmail);
-        const role = member?.role ?? 'viewer';
+        const role = demoEmail === demoLogin.email ? 'owner' : member?.role ?? 'viewer';
         setState({
           status: 'signed-in',
           userId: demoEmail,
@@ -124,8 +127,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const signUp = useCallback(async (body: MobileSignUp) => {
     if (config.dataMode === 'mock') {
-      const email = body.email.toLowerCase();
-      if (demoAccounts.has(email) || mockMembers.some((entry) => entry.email === email)) {
+      const email = body.email.trim().toLowerCase();
+      if (email === demoLogin.email || demoAccounts.has(email) || mockMembers.some((entry) => entry.email === email)) {
         throw new ApiError('Email in use', 'EMAIL_IN_USE', 409);
       }
       demoAccounts.add(email);

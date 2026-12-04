@@ -14,7 +14,12 @@ test("mobile owner can use offline FX and download a report after simulated paym
   });
   await page.goto("/");
   await page.getByText("English", { exact: true }).click();
-  await page.getByRole("button", { name: "owner", exact: true }).click();
+  await page.getByRole("button", { name: "Fill demo credentials" }).click();
+  await page.getByLabel("Password", { exact: true }).fill("wrong-demo-password");
+  await page.getByRole("button", { name: "Sign in securely", exact: true }).click();
+  await expect(page.getByText("Email or password did not match", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Fill demo credentials" }).click();
+  await page.getByRole("button", { name: "Sign in securely", exact: true }).click();
   await page.getByText("Business", { exact: true }).last().click();
   await page.getByText("Currency converter", { exact: true }).click();
   await page.getByRole("textbox", { name: "Amount" }).fill("1000");
