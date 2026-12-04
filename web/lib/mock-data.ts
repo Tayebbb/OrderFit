@@ -47,7 +47,7 @@ export const mockEvaluation = (id: string) => ({
 });
 
 export const mockOverview = {
-  as_of: "2026-12-04", primary_currency: "BDT", data_warnings: [],
+  as_of: "2026-12-04", primary_currency: "BDT", reserve_floor_minor: "150000", data_warnings: [],
   kpis: { total_balance_minor: "420000", total_balance_change_pct: 8.4, evaluated_volume_minor: "2770000", volume_30d_change_pct: 12.2, pending_reviews: 1, pending_reviews_change_pct: -10, protected_headroom_minor: "270000", protected_headroom_change_pct: 5.1 },
   cashflow: { timeline: series },
   delay_sensitivity: [{ delay_days: 0, lowest_balance_minor: "210000", status: "safe" }, { delay_days: 15, lowest_balance_minor: "145000", status: "warning" }],
