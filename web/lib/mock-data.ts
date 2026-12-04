@@ -38,7 +38,7 @@ export const mockDeals = [
   },
 ];
 
-const series = ["2026-12-04", "2026-12-11", "2026-12-18", "2026-12-25", "2027-01-01"].map((date, i) => ({ date, balance_minor: String(420000 + i * 35000), reserve_minor: "150000" }));
+const series = ["2026-12-04", "2026-12-11", "2026-12-18", "2026-12-25", "2027-01-01"].map((date, i) => ({ date, balance_minor: String(420000 + i * 35000), reserve_minor: "150000", inflow_minor: "180000", outflow_minor: "145000", net_minor: "35000" }));
 
 export const mockEvaluation = (id: string) => ({
   id, is_stale: false, decision: id === "evaluation-1" ? "accept_as_is" : "review",
