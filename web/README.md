@@ -9,7 +9,7 @@ npm ci
 npm run dev
 ```
 
-Open `http://localhost:3000`. The demo account is pre-authorized; protected routes are reachable without a server login. Forms and mutations update local in-memory mock data for the current session.
+Open `http://localhost:3000`, go to Log In, and choose **Open demo**. Change roles from the workspace header. Web demo orders and edits are saved in this browser. For a production preview, run `npm run build` followed by `npm start`. Next.js serves the frontend pages locally.
 
 ## Checks
 
@@ -18,4 +18,8 @@ npm run typecheck
 npm run lint
 npm run build
 npm test
+npx playwright install chromium
+npm run test:e2e
 ```
+
+`npm run test:mobile` runs the Expo browser smoke test after installing dependencies in both packages. Historical integration tests are retained separately. Some require the original application stack.

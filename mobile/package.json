@@ -49,7 +49,7 @@
     "web": "expo start --web",
     "lint": "eslint src",
     "typecheck": "tsc --noEmit",
-    "test": "node scripts/check-live-client.mjs"
+    "test": "node --test scripts/check-*.mjs"
   },
   "private": true,
   "overrides": {

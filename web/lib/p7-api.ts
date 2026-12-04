@@ -75,8 +75,8 @@ export function saveBlob(blob: Blob, fileName: string) {
 export async function downloadExport(businessId: string, exported: ExportView, fileName: string) {
   const path = exportDownloadPath(businessId, exported.download_url);
   if (!path) throw new ApiError("The export link was not in the expected form, so it was not opened.", "INVALID_EXPORT_LINK", 0);
-  void businessId; void path; void exported;
-  saveBlob(new Blob(["OrderFit demo export\n\nThis standalone build uses mock data."], { type: "text/plain" }), fileName);
+  const { content, type } = await get<{ content: string; type: string }>(path);
+  saveBlob(new Blob([content], { type }), fileName);
 }
 
 // ----- cash flow, customers and invoices -----

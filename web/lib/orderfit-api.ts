@@ -1,5 +1,5 @@
 import { API_URL } from "./api";
-import { mockResponse } from "./mock-data";
+import { DemoError, demoService } from "./mock/service";
 
 const ROOT = `${API_URL.replace(/\/$/, "")}/api/v1`;
 
@@ -27,8 +27,17 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (typeof init.body === "string") {
     try { body = JSON.parse(init.body); } catch { body = init.body; }
   }
-  await new Promise(resolve => setTimeout(resolve, 30));
-  return mockResponse<T>(path, method, body);
+  init.signal?.throwIfAborted();
+  try {
+    return structuredClone(demoService().request(path, method, body)) as T;
+  } catch (error) {
+    if (error instanceof DemoError) {
+      if (isSessionExpired(error.status, error.code) && typeof window !== "undefined")
+        window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+      throw new ApiError(error.message, error.code, error.status);
+    }
+    throw error;
+  }
 }
 
 export async function get<T>(path: string, options: Pick<RequestInit, "signal"> = {}): Promise<T> { return request<T>(path, options); }

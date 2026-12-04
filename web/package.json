@@ -5,11 +5,13 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "node .next/standalone/server.js",
+    "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/standalone.test.mjs",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test --config playwright.demo.config.ts",
+    "test:mobile": "playwright test --config playwright.mobile.config.ts",
+    "test:e2e:legacy": "playwright test"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.104.2",

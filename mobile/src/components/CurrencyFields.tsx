@@ -1,4 +1,4 @@
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 import { Banner, Button, T } from './ui';
 import { currencies, type Currency } from '@/lib/currency';
 import type { useRates } from '@/lib/use-rates';
@@ -53,11 +53,8 @@ export function RateInfo({
       <T>
         1 {from} = {Number((table.rates[to] / table.rates[from]).toPrecision(8))} {to}
       </T>
-      <T>Last updated {new Date(table.updated * 1000).toLocaleString()}</T>
-      {table.cached && <Banner tone="warn">Cached rates may be outdated.</Banner>}
-      <T onPress={() => void Linking.openURL('https://www.exchangerate-api.com')}>
-        Rates by Exchange Rate API ↗
-      </T>
+      <T>Sample table dated {new Date(table.updated * 1000).toLocaleDateString()}</T>
+      <T>Sample exchange rates for this demo.</T>
     </View>
   );
 }

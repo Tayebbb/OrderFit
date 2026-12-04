@@ -16,6 +16,8 @@ import { ThemeToggle } from "@/components/theme-toggle";
 
 import { fetchSession, getCachedSession, setCachedSession } from "@/lib/session-store";
 import { toast } from "@/lib/toast";
+import { demoRoles, type DemoRole } from "@/lib/mock/data";
+import { demoService } from "@/lib/mock/service";
 
 export { useScope };
 const STORAGE_KEY = "orderfit.business";
@@ -168,6 +170,15 @@ export function AuthShell({ children }: { children: ReactNode }) {
             <h1 className="sr-only sm:not-sr-only sm:block min-w-0 truncate sm:pl-12 lg:pl-0 text-base font-bold text-[#1E2021] dark:text-white font-display leading-tight">{title}</h1>
             <div className="ml-auto flex min-w-0 items-center gap-1.5 sm:gap-2 text-sm pl-9 sm:pl-0">
               <ThemeToggle variant="icon" />
+              <select aria-label="Demo role" value={isAdmin ? "admin" : scope.membership?.role ?? "owner"}
+                className="max-w-32 rounded-xl border px-2 py-1 text-xs"
+                onChange={event => {
+                  const next = demoService().signIn(event.target.value as DemoRole, scope.session.email);
+                  resetBusinessState(queryClient);
+                  replaceSession(next);
+                }}>
+                {demoRoles.map(role => <option key={role} value={role}>{role.replaceAll("_", " ")}</option>)}
+              </select>
               {businessId && <NotificationBell />}
               <label className="sr-only" htmlFor="business-switcher">Business</label>
               <select id="business-switcher" className="appearance-none bg-none min-w-0 max-w-[5.5rem] sm:max-w-[14rem] xl:max-w-none truncate rounded-xl border border-[#E8E6E1] bg-white px-2 sm:px-3 py-1.5 text-[11px] sm:text-xs text-center cursor-pointer disabled:cursor-default focus:outline-none" value={businessId} disabled={busy || scope.session.memberships.length < 2} onChange={e => changeBusiness(e.target.value)}>

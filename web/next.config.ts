@@ -4,8 +4,7 @@ import type { NextConfig } from "next";
 
 
 const nextConfig: NextConfig = {
-  // Self-contained server bundle for the Docker image (web/Dockerfile). Vercel builds with its own adapter.
-  ...(process.env.VERCEL ? {} : { output: "standalone" as const }),
+  agentRules: false,
   // Request nonces cannot be combined with prerendered HTML/partial prefetch shells.
   cacheComponents: false,
   turbopack: {

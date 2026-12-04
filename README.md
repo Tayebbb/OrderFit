@@ -11,7 +11,9 @@ Each package owns its `package.json` and lockfile. Install and run them independ
 
 ## Demo behavior
 
-Authentication is local and pre-authorized. Any non-empty email/password reaches the demo app, with an owner/admin role available for protected screens. Orders, customers, cash flow, apparel packaging, What-If scenarios, consultations, currency rates, documents, exports, and subscription actions are represented by fixtures and local in-memory state shaped like the original API contracts.
+Use **Open demo** on the web sign-in screen or choose a demo role on mobile. The web workspace has a role selector and stores edits in browser storage. Mobile orders and consultations are session-local. Financial outcomes, AI extraction, and payment confirmation use sample data. The web app uses a Next.js frontend process, while mobile can be exported as static browser files.
+
+The demo covers the primary order, cash, and settings flows. Live-only integrations such as WebAuthn, email delivery, and some approval and negotiation actions have limited or unavailable simulations.
 
 This repository intentionally contains no `.env` files and makes no requests to the original backend or exchange-rate services.
 

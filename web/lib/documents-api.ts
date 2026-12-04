@@ -1,4 +1,4 @@
-import { ApiError, get, mutate, mutateUpload } from "./orderfit-api";
+import { ApiError, get, mutate } from "./orderfit-api";
 import { documentDownloadPath, safeDownloadName } from "./p7-model";
 import { saveBlob } from "./p7-api";
 
@@ -17,9 +17,11 @@ export const previewCsv = (businessId: string, body: { document_id: string; curr
 export const getCsvPreview = (businessId: string, id: string) => get<CsvPreview>(`/businesses/${businessId}/cash-events/csv-previews/${id}`);
 export const confirmCsv = (businessId: string, body: { preview_id: string; preview_hash: string; expected_financial_revision: number }) => mutate(`/businesses/${businessId}/cash-events/csv-confirm`, "POST", body);
 
-/** Multipart upload; routed through the shared serialized, idempotent write path. */
+/** Store demo metadata locally. The selected file's bytes stay on the device. */
 export const uploadDocument = (businessId: string, dealId: string, meta: Versions & { kind: string; source_role: string }, file: File) =>
-  mutateUpload<DocumentView>(`/businesses/${businessId}/deals/${dealId}/documents`, meta, file);
+  mutate<DocumentView>(`/businesses/${businessId}/deals/${dealId}/documents`, "POST", {
+    ...meta, name: file.name, type: file.type, size: file.size,
+  });
 
 /**
  * Authorized download of a stored source document with the session cookie. The path is built from ids, the bytes are
@@ -29,5 +31,5 @@ export async function downloadDocument(businessId: string, doc: Pick<DocumentVie
   const path = documentDownloadPath(businessId, doc.deal_id, doc.id);
   if (!path) throw new ApiError("The document identifiers were not in the expected form, so nothing was downloaded.", "INVALID_DOCUMENT_LINK", 0);
   void businessId; void path;
-  saveBlob(new Blob(["OrderFit demo document\n\nThis standalone build uses mock data."], { type: "text/plain" }), safeDownloadName(doc.original_filename));
+  saveBlob(new Blob(["OrderFit demo document\n\nThis standalone build uses mock data."], { type: "text/plain" }), `demo-${safeDownloadName(doc.original_filename)}.txt`);
 }

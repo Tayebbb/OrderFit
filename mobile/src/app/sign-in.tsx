@@ -10,6 +10,7 @@ import { fonts, radius, shadow } from '@/constants/theme';
 import { ApiError, NetworkError } from '@/lib/api/client';
 import { useSession } from '@/lib/auth/session';
 import { usePrefs, type StringKey } from '@/lib/i18n';
+import { mockMembers } from '@/lib/mock/data';
 
 export default function SignIn() {
   const { colors, t, lang, setLang } = usePrefs();
@@ -81,6 +82,13 @@ export default function SignIn() {
                   autoCapitalize="none" autoCorrect={false} autoComplete="current-password" returnKeyType="go" onSubmitEditing={() => void submit()} />
                 {error ? <Banner tone="bad">{t(error)}</Banner> : null}
                 <Button label={t('signInCta')} trailingIcon="chevron" onPress={() => void submit()} busy={busy} />
+              </View>
+              <View style={[styles.register, { borderTopColor: colors.lineSoft }]}>
+                <Text style={{ color: colors.ink }}>Demo access · choose a role</Text>
+                {mockMembers.map((member) => (
+                  <Button key={member.user_id} variant="outline" label={member.role.replaceAll('_', ' ')}
+                    onPress={() => void signIn(member.email, 'demo')} />
+                ))}
               </View>
               <View style={[styles.register, { borderTopColor: colors.lineSoft }]}>
                 <Button variant="outline" label={t('signUp')} onPress={() => router.push('/sign-up')} />

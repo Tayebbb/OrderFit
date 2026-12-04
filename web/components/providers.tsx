@@ -13,7 +13,7 @@ import { ThemeProvider } from "@/components/theme-provider"
 import { OnboardingProvider } from "@/components/onboarding/onboarding-context"
 import { OnboardingTour } from "@/components/onboarding/onboarding-tour"
 
-export function Providers({ children }: { children: React.ReactNode }) {
+export function Providers({ children, nonce }: { children: React.ReactNode; nonce?: string }) {
   const [queryClient] = React.useState(
     () =>
       new QueryClient({
@@ -31,6 +31,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       defaultTheme="light"
       enableSystem={false}
       disableTransitionOnChange={false}
+      nonce={nonce}
     >
       <QueryClientProvider client={queryClient}>
         <SessionExpiryHandler queryClient={queryClient} />

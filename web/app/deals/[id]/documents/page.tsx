@@ -202,8 +202,8 @@ export default function DealDocumentsPage({
       await uploadDocument(scope.businessId, scope.dealId, { ...versions(), kind, source_role: role }, file);
       setFile(null);
       setFileKey((k) => k + 1);
-      setMessage("Document uploaded and securely encrypted.");
-      toast.success("Document uploaded and securely encrypted.");
+      setMessage("Demo document metadata saved locally.");
+      toast.success("Demo document metadata saved locally.");
     });
   };
 

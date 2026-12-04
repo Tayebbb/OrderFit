@@ -12,6 +12,7 @@ import { setCachedSession } from "@/lib/session-store";
 import { signInWithPasskey } from "@/lib/passkeys";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { toast } from "@/lib/toast";
+import { demoService } from "@/lib/mock/service";
 
 export default function SignInPage() {
   const router = useRouter();
@@ -89,6 +90,11 @@ export default function SignInPage() {
           </h1>
 
           {/* Form */}
+          <button type="button" className="mb-4 rounded-xl border px-4 py-2 text-sm font-semibold" onClick={() => {
+            resetSessionState(queryClient);
+            setCachedSession(demoService().signIn());
+            router.replace("/overview");
+          }}>Open demo</button>
           <form onSubmit={submit} className="space-y-4">
             {notice && (
               <p role="status" className="rounded-lg bg-emerald-50 dark:bg-emerald-950 p-3 text-sm text-emerald-800 dark:text-emerald-100 border border-emerald-200 dark:border-emerald-800">

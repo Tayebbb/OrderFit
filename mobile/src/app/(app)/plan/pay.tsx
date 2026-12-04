@@ -8,6 +8,7 @@ import { ApiError, newIdempotencyKey } from '@/lib/api/client';
 import { useBusinessId, useRole } from '@/lib/api/hooks';
 import { config } from '@/lib/config';
 import { saveReportPdf } from '@/lib/report-file';
+import { demoReportOtp, demoReportPdf } from '@/lib/mock/report';
 
 export default function Pay() {
   const { evaluationId } = useLocalSearchParams<{ evaluationId?: string }>();
@@ -15,12 +16,44 @@ export default function Pay() {
   return (
     <Screen title="Decision report PDF" back>
       {config.dataMode === 'mock' ? (
-        <Banner tone="soft">Connect to the OrderFit API to use test carrier billing.</Banner>
+        <DemoReport />
       ) : evaluationId ? (
         <RevisionPurchase key={business + ':' + evaluationId} business={business} evaluation={evaluationId} />
       ) : <PurchaseHistory business={business} />}
     </Screen>
   );
+}
+
+function DemoReport() {
+  const role = useRole();
+  const [stage, setStage] = useState<'offer' | 'verify' | 'ready'>('offer');
+  const [otp, setOtp] = useState('');
+  const [error, setError] = useState('');
+  return <Card>
+    <Banner tone="soft">Demo payment. No money is charged.</Banner>
+    <T>Sample decision report · BDT 10</T>
+    {role !== 'owner' ? <T>Switch to the owner demo role to try the payment.</T> : stage === 'offer' ? (
+      <Button label="Start demo payment" onPress={() => setStage('verify')} />
+    ) : stage === 'verify' ? (
+      <>
+        <T>Use demo code {demoReportOtp}.</T>
+        <Field label="Demo verification code" value={otp} onChangeText={setOtp} keyboardType="number-pad" />
+        <Button label="Verify demo payment" onPress={() => {
+          if (otp !== demoReportOtp) { setError('Enter the displayed demo code.'); return; }
+          setError('');
+          setStage('ready');
+        }} />
+      </>
+    ) : (
+      <>
+        <T>Demo payment complete.</T>
+        <Button label="Download sample PDF" onPress={() => {
+          void saveReportPdf('demo', demoReportPdf()).catch(() => setError('Could not open the sample PDF.'));
+        }} />
+      </>
+    )}
+    {!!error && <Banner tone="bad">{error}</Banner>}
+  </Card>;
 }
 
 function PurchaseHistory({ business }: { business: string }) {
