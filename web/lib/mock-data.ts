@@ -50,6 +50,7 @@ export const mockOverview = {
   as_of: "2026-12-04", primary_currency: "BDT", reserve_floor_minor: "150000", data_warnings: [],
   kpis: { total_balance_minor: "420000", total_balance_change_pct: 8.4, evaluated_volume_minor: "2770000", volume_30d_change_pct: 12.2, pending_reviews: 1, pending_reviews_change_pct: -10, protected_headroom_minor: "270000", protected_headroom_change_pct: 5.1 },
   cashflow: { timeline: series },
+  currency_balances: [],
   delay_sensitivity: [{ delay_days: 0, lowest_balance_minor: "210000", projected_trough_minor: "210000", reserve_floor_minor: "150000", status: "safe" }, { delay_days: 15, lowest_balance_minor: "145000", projected_trough_minor: "145000", reserve_floor_minor: "150000", status: "warning" }],
   verdict_distribution: { accept_as_is: 1, accept_with_terms: 0, review: 1, decline: 0 },
   recent_settlements: [],
