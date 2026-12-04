@@ -9,7 +9,7 @@ npm ci
 npm run start
 ```
 
-Use `w` for web, `a` for Android, or `i` for iOS in the Expo terminal. Sign in as the demo owner with **demo@orderfit.local** and password **demo**, or select **Fill demo credentials** and submit the form. To switch roles, sign out from the Business tab and select another role. The app includes local Apparel order fitting, packaging, What-If, currency, consultation, cash, and role-aware flows. The report payment uses the on-screen demo code.
+Use `w` for web, `a` for Android, or `i` for iOS in the Expo terminal. Press Sign in to enter as the demo owner. The form starts with **demo@orderfit.local** and password **demo**. To switch roles, sign out from the Business tab and select another role. The app includes local Apparel order fitting, packaging, What-If, currency, consultation, cash, and role-aware flows. The report payment uses the on-screen demo code.
 
 ## Checks
 

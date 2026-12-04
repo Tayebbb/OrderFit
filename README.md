@@ -11,7 +11,7 @@ Each package owns its `package.json` and lockfile. Install and run them independ
 
 ## Demo behavior
 
-On both web and mobile, sign in with **demo@orderfit.local** and password **demo**. **Fill demo credentials** enters them for you. The **Open demo** shortcut on web and the role shortcuts on mobile also work. The web workspace has a role selector and stores edits in browser storage. Mobile orders and consultations are session-local. Financial outcomes, AI extraction, and payment confirmation use sample data. The web app uses a Next.js frontend process, while mobile can be exported as static browser files.
+On both web and mobile, press the sign-in button. The form starts with **demo@orderfit.local** and password **demo** already filled in. The **Open demo** shortcut on web and the role shortcuts on mobile also work. The web workspace has a role selector and stores edits in browser storage. Mobile orders and consultations are session-local. Financial outcomes, AI extraction, and payment confirmation use sample data. The web app uses a Next.js frontend process, while mobile can be exported as static browser files.
 
 ## Judge walkthrough
 

@@ -22,8 +22,8 @@ export default function SignIn() {
   const router = useRouter();
   const { signIn } = useSession();
   const insets = useSafeAreaInsets();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState<string>(demoLogin.email);
+  const [password, setPassword] = useState<string>(demoLogin.password);
   const [busy, setBusy] = useState(false);
   const [attempted, setAttempted] = useState(false);
   const [error, setError] = useState<StringKey | null>(null);

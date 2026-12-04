@@ -18,8 +18,8 @@ import { demoLogin } from "@/lib/mock/data";
 export default function SignInPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [email, setEmail] = useState<string>(demoLogin.email);
+  const [password, setPassword] = useState<string>(demoLogin.password);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
