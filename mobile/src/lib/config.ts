@@ -1,12 +1,5 @@
-/**
- * Runtime configuration from EXPO_PUBLIC_* variables (see mobile/.env.example).
- *
- * dataMode "mock" serves screens from src/lib/mock so the frontend role can build UI before
- * the backend mobile endpoints exist. "live" calls the FastAPI backend at apiUrl.
- * A production bundle with no explicit mode uses the hosted API. Never put secrets in
- * EXPO_PUBLIC_* variables: they ship inside the app bundle.
- */
-export type DataMode = 'mock';
+/** Standalone runtime configuration: mock data is always enabled. */
+export type DataMode = 'mock' | 'live';
 
 export const hostedApiUrl = '';
 

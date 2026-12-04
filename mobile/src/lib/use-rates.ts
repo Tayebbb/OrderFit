@@ -19,13 +19,10 @@ async function load() {
   try {
     let data: unknown;
     if (config.dataMode === 'mock') {
-      const response = await fetch('https://open.er-api.com/v6/latest/BDT', {
-        signal: AbortSignal.timeout(8000),
-      });
-      if (!response.ok) throw new Error();
-      const body = await response.json();
-      if (body.result !== 'success' || body.base_code !== 'BDT') throw new Error();
-      data = { updated: body.time_last_update_unix, rates: body.rates };
+      data = {
+        updated: Math.floor(Date.now() / 1000),
+        rates: { BDT: 1, USD: 0.0091, EUR: 0.0084, GBP: 0.0072, INR: 0.76, CNY: 0.065 },
+      };
     } else data = await get('/exchange-rates');
     if (!validRates(data)) throw new Error();
     const rates = data;

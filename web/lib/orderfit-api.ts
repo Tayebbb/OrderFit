@@ -1,4 +1,5 @@
 import { API_URL } from "./api";
+import { mockResponse } from "./mock-data";
 
 const ROOT = `${API_URL.replace(/\/$/, "")}/api/v1`;
 
@@ -20,20 +21,14 @@ export function isSessionExpired(status: number, code: string): boolean {
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  let response: Response;
-  try { response = await fetch(`${ROOT}${path}`, { ...init, credentials: "include", cache: "no-store", headers: { Accept: "application/json", ...init.headers } }); }
-  catch (cause) { const name = (cause as { name?: string } | null)?.name; throw name === "AbortError" || name === "TimeoutError" ? cause : new NetworkError(); }
-  const body = await response.json().catch(() => ({})) as T & Envelope;
-  if (!response.ok) {
-    const error = body?.error;
-    const code = error?.code ?? "REQUEST_FAILED";
-    if (isSessionExpired(response.status, code) && typeof window !== "undefined") window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
-    const fallback = response.status >= 500
-      ? "The service is temporarily unavailable. Retry the same action when it recovers."
-      : `Request failed (${response.status})`;
-    throw new ApiError(error?.message ?? fallback, code, response.status);
+  // Standalone extraction: all former HTTP requests resolve from local fixtures.
+  const method = init.method ?? "GET";
+  let body: unknown;
+  if (typeof init.body === "string") {
+    try { body = JSON.parse(init.body); } catch { body = init.body; }
   }
-  return body;
+  await new Promise(resolve => setTimeout(resolve, 30));
+  return mockResponse<T>(path, method, body);
 }
 
 export async function get<T>(path: string, options: Pick<RequestInit, "signal"> = {}): Promise<T> { return request<T>(path, options); }
@@ -95,8 +90,7 @@ function enqueue<T>(path: string, method: "POST" | "PATCH", payload: () => Promi
 }
 
 export function mutate<T>(path: string, method: "POST" | "PATCH", body: unknown): Promise<T> {
-  const serialized = JSON.stringify(body);
-  return enqueue<T>(path, method, async () => ({ digest: serialized, body: serialized, json: true }));
+  return request<T>(path, { method, body: JSON.stringify(body) });
 }
 
 /**

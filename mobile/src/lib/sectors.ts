@@ -1,4 +1,4 @@
-import catalog from '../../../backend/orderfit_mobile/catalog/sectors.json';
+import catalog from './catalog/sectors.json';
 
 type Sector = {
   label: string;

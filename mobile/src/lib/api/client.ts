@@ -1,7 +1,5 @@
 import { randomUUID } from 'expo-crypto';
 
-import { getToken, isCurrentToken } from '@/lib/auth/token-store';
-import { config } from '@/lib/config';
 
 /**
  * Typed fetch wrapper for the OrderFit API, ported from web/lib/orderfit-api.ts.
@@ -40,45 +38,13 @@ export function onSessionExpired(listener: SessionExpiredListener): () => void {
   return () => listeners.delete(listener);
 }
 
-function isSessionExpired(status: number, code: string) {
-  return (status === 401 && code !== 'INVALID_CREDENTIALS') || (status === 403 && code === 'SESSION_REAUTH_REQUIRED');
-}
-
 async function request<T>(
   path: string,
   init: RequestInit = {},
   decode?: (response: Response) => Promise<T>,
 ): Promise<T> {
-  const headers = new Headers(init.headers);
-  headers.set('Accept', 'application/json');
-  const token = headers.has('Authorization') ? null : await getToken();
-  if (token) headers.set('Authorization', `Bearer ${token}`);
-
-  let response: Response;
-  try {
-    response = await fetch(`${config.apiUrl}/api/v1${path}`, {
-      ...init,
-      headers,
-      signal: init.signal ?? AbortSignal.timeout(config.requestTimeoutMs),
-    });
-  } catch {
-    throw new NetworkError();
-  }
-
-  if (response.ok && decode) return decode(response);
-  const body = (await response.json().catch(() => ({}))) as T & ErrorEnvelope;
-  if (!response.ok) {
-    const code = body?.error?.code ?? 'REQUEST_FAILED';
-    if (token && isSessionExpired(response.status, code) && isCurrentToken(token)) {
-      listeners.forEach((fn) => fn());
-    }
-    const fallback =
-      response.status >= 500
-        ? 'The service is temporarily unavailable. Retry the same action when it recovers.'
-        : `Request failed (${response.status})`;
-    throw new ApiError(body?.error?.message ?? fallback, code, response.status);
-  }
-  return body;
+  void path; void init; void decode;
+  throw new ApiError('This standalone build uses local mock data.', 'MOCK_ONLY', 0);
 }
 
 export function get<T>(path: string, signal?: AbortSignal, headers?: Record<string, string>): Promise<T> {
