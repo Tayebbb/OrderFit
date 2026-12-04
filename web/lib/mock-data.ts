@@ -2,7 +2,7 @@
 export const mockSession = {
   user_id: "demo-user",
   email: "demo@orderfit.local",
-  profile: { full_name: "Demo Owner", locale: "en", timezone: "Asia/Dhaka" },
+  profile: { full_name: "Demo Owner", locale: "en", timezone: "Asia/Dhaka", preferences: { timezone: "Asia/Dhaka", language: "en", in_app_notifications: true } },
   profile_version: 1,
   memberships: [{ business_id: "demo-business", business_name: "Sunrise Apparel", role: "owner" }],
   csrf_token: "demo-csrf",
@@ -27,13 +27,13 @@ export const mockDeals = [
   {
     id: "deal-1", public_ref: "PO-2026-041", status: "open", version: 1, input_version: 1, financial_revision: 1,
     is_stale: false, live_evaluation_id: "evaluation-1", order_value_minor: "1850000", currency: "BDT",
-    allowed_actions: ["whatif", "review", "accept"],
+    findings: [], allowed_actions: ["whatif", "review", "accept"],
     inputs: { customer_id: "customer-1", delivery_date: "2026-12-28", payment_days: 45, payment_basis: "delivery", order_value_minor: "1850000" },
   },
   {
     id: "deal-2", public_ref: "PO-2026-039", status: "open", version: 1, input_version: 1, financial_revision: 1,
     is_stale: false, live_evaluation_id: "evaluation-2", order_value_minor: "920000", currency: "BDT",
-    allowed_actions: ["whatif", "review"],
+    findings: [], allowed_actions: ["whatif", "review"],
     inputs: { customer_id: "customer-2", delivery_date: "2027-01-14", payment_days: 30, payment_basis: "shipment", order_value_minor: "920000" },
   },
 ];
