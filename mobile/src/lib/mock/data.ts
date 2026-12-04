@@ -400,14 +400,15 @@ export const mockAudit = cast<Page_AuditRow_>({
   next_cursor: null,
 });
 
+const demoPlan = { name: 'Demo Starter', amount_bdt: '10', frequency: 'monthly' } as const;
 export const mockSubscription: SubscriptionView = {
   state: 'NOT_LINKED',
   msisdn_display: null,
-  plan: { name: 'Starter', amount_bdt: 'TBD', frequency: 'monthly' },
+  plan: demoPlan,
   confirmed_at: null,
   cancel_available: false,
-  signup_available: false,
-  signup_terms: null,
+  signup_available: true,
+  signup_terms: { version: 'demo-1', consent_text: 'I agree to simulate linking this number. No SMS will be sent.', plan: demoPlan },
   otp_attempt: null,
 };
 export const mockLinkedSubscription: SubscriptionView = {
@@ -415,7 +416,9 @@ export const mockLinkedSubscription: SubscriptionView = {
   cancel_available: true,
   state: 'REGISTERED',
   msisdn_display: '88017•••••678',
-  plan: { name: 'Starter', amount_bdt: 'TBD', frequency: 'monthly' },
+  plan: demoPlan,
+  signup_available: false,
+  signup_terms: null,
   confirmed_at: `${START}T10:00:00Z`,
 };
 export const mockCharge = (state: ChargeView['state']): ChargeView => ({ charge_id: 'ch-1', state, amount_bdt: 'TBD', purpose: 'plan' });

@@ -4,8 +4,8 @@ import { registerHooks } from "node:module";
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
-    if (specifier === "./data" && context.parentURL?.endsWith("/mock/service.ts"))
-      return nextResolve("./data.ts", context);
+    if (["./data", "./workflows"].includes(specifier) && context.parentURL?.includes("/lib/mock/"))
+      return nextResolve(`${specifier}.ts`, context);
     return nextResolve(specifier, context);
   },
 });
@@ -73,4 +73,29 @@ test("overview chart keys are unique and customer archives are reflected in late
   demo.request(`${scope}/customers/${items[0].id}/archive`, "POST");
   assert.ok(demo.request(`${scope}/customers/${items[0].id}`, "GET").archived_at);
   assert.throws(() => demo.request(`${scope}/deals/${demoOrderIds[0]}/unknown`, "POST"), { code: "DEMO_UNAVAILABLE" });
+});
+
+test("a judge can draft, review, send, parse a response and confirm revised terms in the sandbox", () => {
+  const demo = createDemoService();
+  demo.signIn();
+  const path = `${scope}/deals/${demoOrderIds[0]}`;
+  const order = demo.request(path, "GET");
+  const draft = demo.request(`${path}/drafts`, "POST", { recipient: "buyer@example.test", party_id: order.inputs.customer_id });
+  const message = demo.request(draft.result_url, "GET");
+  assert.equal(message.reviewed, false);
+  demo.request(`${draft.result_url}/review`, "POST");
+  const bundle = demo.request(`${path}/bundles`, "POST", { kind: "send_message", message_ids: [message.identity.message_id] });
+  const bundlePath = `${scope}/bundles/${bundle.manifest.id}`;
+  assert.throws(() => demo.request(`${bundlePath}/approvals`, "POST", { decision: "approved" }), { code: "STEP_UP_INVALID" });
+  const grant = demo.request("/auth/step-up", "POST", { bundle_id: bundle.manifest.id, bundle_hash: bundle.bundle_hash, password: "demo" });
+  const approval = demo.request(`${bundlePath}/approvals`, "POST", { decision: "approved", step_up_grant_id: grant.grant_id });
+  const execute = demo.request(`${bundlePath}/execute`, "POST", { approval_id: approval.id });
+  assert.equal(demo.request(execute.result_url, "GET").actions[0].status, "sent");
+  assert.equal(demo.request(`${bundlePath}/execute`, "POST", { approval_id: approval.id }).operation_id, execute.operation_id);
+  demo.request(`${path}/replies`, "POST", { ask_message_id: message.identity.message_id, body: "We can pay in 30 days with a 20% advance." });
+  const [reply] = demo.request(`${path}/preparation`, "GET").replies;
+  assert.deepEqual(reply.candidates.map(candidate => candidate.field), ["payment_days", "deposit_pct"]);
+  demo.request(`${path}/replies/${reply.id}/review`, "POST", { decision: "apply", candidate_ids: [reply.candidates[0].id] });
+  assert.equal(demo.request(path, "GET").inputs.payment_days, 30);
+  assert.equal(demo.request(path, "GET").is_stale, true);
 });

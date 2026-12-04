@@ -85,7 +85,7 @@ export default function RequestConsultation() {
           {available.map((s) => (
             <Button
               key={s}
-              label={new Date(s).toLocaleString()}
+              label={'Appointment · ' + new Date(s).toLocaleString()}
               variant={slot === s ? 'primary' : 'outline'}
               onPress={() => setSlot(s)}
             />

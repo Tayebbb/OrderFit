@@ -1,9 +1,10 @@
-import type { ConfirmedInputV1, CustomerView, DealView, DraftInputs, EvaluationResultV1, ExportView, ForkRequest, ForkView, Operation, Review, SessionView, UserProfile } from "../generated-api";
+import type { AccountView, ConfirmedInputV1, CustomerView, DealView, DraftInputs, EvaluationResultV1, ExportView, ForkRequest, ForkView, InvoiceInput, InvoiceView, Member, Notification, Operation, Review, SessionView, UserProfile } from "../generated-api";
 import type { DocumentView, ExtractedField } from "../documents-api";
 import {
   demoBusinessId, demoRoles, draft, mockBaseline, mockBusiness, mockConstraints,
   mockCustomers, mockDeals, mockEvaluation, mockOverview, mockSession, series, type DemoRole,
 } from "./data";
+import { demoApproval, demoApprovalCode, demoRun, draftBundle, draftMessage, emptyWorkflows, expiresSoon, sampleReply } from "./workflows";
 
 export class DemoError extends Error {
   readonly code: string;
@@ -32,6 +33,19 @@ export function createDemoService(storage?: Pick<Storage, "getItem" | "setItem">
     fields: {} as Record<string, ExtractedField[]>,
     forks: {} as Record<string, ForkView>,
     exports: {} as Record<string, { content: string; type: string }>,
+    workflow: emptyWorkflows(),
+    invoices: {} as Record<string, InvoiceView[]>,
+    accounts: {} as Record<string, AccountView[]>,
+    members: demoRoles.filter(role => role !== "admin").map((role): Member => ({
+      user_id: `demo-${role}`, email: `${role}@orderfit.example`, role,
+      full_name: `Demo ${role.replaceAll("_", " ")}`, version: 1, revoked_at: null,
+    })),
+    notifications: [{
+      id: "demo-welcome", user_id: "demo-user", deal_id: null, severity: "info",
+      title: "Your demo workspace is ready", message: "Start by opening a sample order from the Deals Pipeline.",
+      action_url: null, created_at: mockOverview.as_of, read_at: null,
+    }] as Notification[],
+    adminOverrides: {} as Record<string, boolean>,
   };
   let state = initial;
   try {
@@ -63,6 +77,19 @@ export function createDemoService(storage?: Pick<Storage, "getItem" | "setItem">
     const limit = Number(query.get("limit") ?? 50);
     return { items: items.slice(offset, offset + limit), next_cursor: offset + limit < items.length ? String(offset + limit) : null };
   };
+  const grants = new Map<string, string>();
+  const required = <T,>(item: T | undefined, noun: string): T => {
+    if (!item) throw new DemoError(`Demo ${noun} could not be found.`, "NOT_FOUND", 404);
+    return item;
+  };
+  const evaluationFor = (order: DealView) => {
+    const id = required(order.live_evaluation_id ?? undefined, "evaluation");
+    return state.evaluations[id] ?? mockEvaluation(order, id);
+  };
+  const canApprove = () => {
+    if (state.session?.memberships[0].role !== "owner")
+      throw new DemoError("Switch to the owner role to approve the demo bundle.", "FORBIDDEN", 403);
+  };
   function complete(order: DealView, kind: Operation["kind"], resourceId: string, resourceUrl: string) {
     const operationId = crypto.randomUUID();
     const now = new Date().toISOString();
@@ -91,6 +118,7 @@ export function createDemoService(storage?: Pick<Storage, "getItem" | "setItem">
     const [, scope, business, resource, id, action, itemId, command] = url.pathname.split("/");
     const read = method === "GET";
     const input = (body ?? {}) as Record<string, unknown>;
+    const workflow = state.workflow;
     if (scope === "auth") {
       if (business === "me") {
         if (!state.session) throw new DemoError("Sign in to the demo.", "UNAUTHENTICATED", 401);
@@ -110,7 +138,20 @@ export function createDemoService(storage?: Pick<Storage, "getItem" | "setItem">
         });
       }
       if (business === "csrf") return { csrf_token: "demo-csrf" };
-      return read ? {} : { acknowledged: true };
+      if (business === "account-access") return {
+        contract_version: "account-access.v1", password_recovery: "available", email_verification: "available",
+        invitation_email: "disabled", invitation_registration: "available",
+      };
+      if (business === "step-up") {
+        canApprove();
+        const bundle = required(workflow.bundles[String(input.bundle_id)], "bundle");
+        if (input.password !== demoApprovalCode || input.bundle_hash !== bundle.bundle_hash)
+          throw new DemoError("Use the displayed demo approval code.", "INVALID_CREDENTIALS", 401);
+        const grantId = crypto.randomUUID();
+        grants.set(grantId, bundle.bundle_hash);
+        return { grant_id: grantId, bundle_hash: bundle.bundle_hash, expires_at: expiresSoon() };
+      }
+      return read ? {} : { request_id: crypto.randomUUID(), completed: true };
     }
     if (!state.session) throw new DemoError("Sign in to the demo.", "UNAUTHENTICATED", 401);
     if (scope === "admin") {
@@ -127,7 +168,14 @@ export function createDemoService(storage?: Pick<Storage, "getItem" | "setItem">
       if (business === "system") return { checked_at: new Date().toISOString(), status: "ready", checks: { database: null, schema_current: null, storage_writable: null, worker_active: null } };
       if (business === "orders") return page(state.deals.map(order => ({ ...order, business_id: demoBusinessId, created_at: order.start_date })), url.searchParams);
       if (business === "tenants") return page([{ id: demoBusinessId, name: state.business.profile.name, currency: "BDT", timezone: state.business.profile.timezone, status: "active", created_at: mockOverview.as_of }], url.searchParams);
-      if (business === "users" && read) return page(demoRoles.map(role => ({ id: role, version: 1, full_name: `Demo ${role.replaceAll("_", " ")}`, email: `${role}@orderfit.example`, is_platform_admin: role === "admin" })), url.searchParams);
+      if (business === "users") {
+        if (resource && id === "role" && method === "PATCH") state.adminOverrides[resource] = input.is_platform_admin === true;
+        const users = demoRoles.map(role => ({
+          id: role, version: role in state.adminOverrides ? 2 : 1, full_name: `Demo ${role.replaceAll("_", " ")}`,
+          email: `${role}@orderfit.example`, is_platform_admin: state.adminOverrides[role] ?? (role === "admin"),
+        }));
+        return read ? page(users, url.searchParams) : save(find(users, resource));
+      }
       return { items: [], next_cursor: null };
     }
     if (scope !== "businesses" || business !== demoBusinessId)
@@ -155,8 +203,22 @@ export function createDemoService(storage?: Pick<Storage, "getItem" | "setItem">
         if (id) {
           const customer = find(state.customers, id);
           if (action === "archive" && !read) return replace(state.customers, { ...customer, version: customer.version + 1, archived_at: new Date().toISOString() });
-          if (action === "invoices") return page([], url.searchParams);
-          if (action === "history") return { items: [], invoices: [], observations: [] };
+          if (action === "invoices") {
+            const invoices = state.invoices[id] ??= [];
+            if (read) return page(invoices, url.searchParams);
+            const added = ((input.invoices ?? []) as InvoiceInput[]).map(invoice => ({ id: crypto.randomUUID(), customer_id: id, invoice }));
+            invoices.push(...added);
+            return save(page(added, url.searchParams));
+          }
+          if (action === "history") {
+            const asOf = url.searchParams.get("as_of") ?? mockOverview.as_of;
+            const invoices = state.invoices[id] ?? [];
+            const overdue = invoices.reduce((total, { invoice }) => {
+              const balance = BigInt(invoice.amount_minor) - BigInt(invoice.paid_minor);
+              return invoice.due_date < asOf && balance > BigInt(0) ? total + balance : total;
+            }, BigInt(0));
+            return { as_of: asOf, customer_id: id, paid_count: invoices.filter(row => row.invoice.paid_date).length, open_overdue_minor: overdue.toString(), context_only: true };
+          }
           if (method === "PATCH") return replace(state.customers, { ...customer, version: customer.version + 1, customer: { ...customer.customer, ...(input.customer as object ?? {}) } });
           return customer;
         }
@@ -274,7 +336,69 @@ export function createDemoService(storage?: Pick<Storage, "getItem" | "setItem">
             return save(fields[index]);
           }
         }
-        if (action === "actions") return page([], url.searchParams);
+        if (action === "actions") return page(Object.values(workflow.runs).filter(run => run.deal_id === id).flatMap(run => run.actions), url.searchParams);
+        if (action === "drafts" && !read) {
+          const message = draftMessage(order, evaluationFor(order), input);
+          workflow.messages[message.identity.message_id] = message;
+          return complete(order, "draft", message.identity.message_id, `/businesses/${business}/messages/${message.identity.message_id}`);
+        }
+        if (action === "explanations" && !read)
+          return complete(order, "explain", evaluationFor(order).id, `/businesses/${business}/evaluations/${evaluationFor(order).id}/explanation`);
+        if (action === "clause-assessments" && !read) {
+          const evaluation = evaluationFor(order);
+          const clauseId = crypto.randomUUID();
+          workflow.clauses[clauseId] = {
+            id: clauseId, deal_id: id, evaluation_id: evaluation.id, clause_text: String(input.clause_text),
+            confirmed: { reading: null, evaluable: true, decision: evaluation.decision, recommended_option_key: null, recommended_profit_minor: evaluation.as_is.base_incremental_profit_minor },
+            readings: [], decision_changes: false, question: "Confirm the payment trigger and due date with the buyer.",
+            provenance: "template", hypotheses_only: true, canonical_changed: false,
+          };
+          return complete(order, "advisory", clauseId, `/businesses/${business}/deals/${id}/preparation`);
+        }
+        if (action === "replies" && !read) {
+          if (!itemId) {
+            const message = required(workflow.messages[String(input.ask_message_id)], "message");
+            const reply = sampleReply(message, String(input.body));
+            workflow.replies[reply.id] = reply;
+            return complete(order, "reply", reply.id, `/businesses/${business}/deals/${id}/preparation`);
+          }
+          if (command === "review") {
+            const reply = required(workflow.replies[itemId], "reply");
+            const ids = Array.isArray(input.candidate_ids) ? input.candidate_ids : [];
+            const days = reply.candidates.find(candidate => candidate.field === "payment_days" && ids.includes(candidate.id));
+            if (input.decision === "apply" && days)
+              replace(state.deals, { ...order, inputs: { ...order.inputs, payment_days: Number(days.value) }, input_version: order.input_version + 1, version: order.version + 1, is_stale: true });
+            return save(workflow.replies[itemId] = { ...reply, reviewed: true });
+          }
+        }
+        if (action === "acceptances" && !read) {
+          const message = required(workflow.messages[String(input.message_id)], "message");
+          const acceptanceId = crypto.randomUUID();
+          return save(workflow.acceptances[acceptanceId] = {
+            id: acceptanceId, deal_id: id, message_id: message.identity.message_id,
+            party_id: message.identity.party_id, party_role: message.identity.party_role,
+            terms_hash: message.identity.terms_hash, preparation_hash: message.preparation_hash,
+            reply_id: typeof input.reply_id === "string" ? input.reply_id : null,
+            attestation: String(input.attestation), valid_until: String(input.valid_until),
+            recorded_by: "demo-user", recorded_at: new Date().toISOString(), supersedes_id: null, is_stale: false,
+            attested_not_independently_verified: true,
+          });
+        }
+        if ((action === "bundles" || action === "compensation-bundles") && !read) {
+          const kind = action === "compensation-bundles" ? "compensate" : input.kind === "send_message" ? "send_message" : "commit_plan";
+          const messages = (Array.isArray(input.message_ids) ? input.message_ids : []).map(messageId => required(workflow.messages[String(messageId)], "message"));
+          if (kind === "send_message" && (!messages.length || messages.some(message => !message.reviewed || message.identity.evaluation_id !== order.live_evaluation_id)))
+            throw new DemoError("Review a current demo message before preparing the send bundle.", "INVALID_INPUT", 422);
+          const run = workflow.runs[String(input.original_run_id)];
+          const actions = Array.isArray(input.original_action_ids) ? input.original_action_ids : [];
+          const original = kind === "compensate" && run?.deal_id === id
+            ? required(run.actions.find(item => actions.includes(item.id)), "completed action")
+            : undefined;
+          if (kind === "compensate" && !original)
+            throw new DemoError("Select a completed action from this order.", "INVALID_INPUT", 422);
+          const bundle = draftBundle(order, evaluationFor(order), kind, messages, original);
+          return save(workflow.bundles[bundle.manifest.id] = bundle);
+        }
         if (action === "whatifs" && !read && order.live_evaluation_id) {
           const request = input as ForkRequest;
           const forkId = crypto.randomUUID();
@@ -301,14 +425,94 @@ export function createDemoService(storage?: Pick<Storage, "getItem" | "setItem">
         if (action === "preparation") return {
           deal_id: id,
           forks: Object.values(state.forks).filter(fork => fork.deal_id === id).map(fork => ({ ...fork, is_stale: fork.source_evaluation_id !== order.live_evaluation_id })),
-          messages: [], replies: [], acceptances: [],
+          messages: Object.values(workflow.messages).filter(message => message.identity.deal_id === id).map(message => ({
+            ...message, is_stale: order.is_stale || message.identity.evaluation_id !== order.live_evaluation_id,
+          })),
+          replies: Object.values(workflow.replies).filter(reply => reply.deal_id === id),
+          acceptances: Object.values(workflow.acceptances).filter(acceptance => acceptance.deal_id === id),
+          clause_assessments: Object.values(workflow.clauses).filter(clause => clause.deal_id === id),
           operations: Object.values(state.operations).filter(operation => operation.deal_id === id), has_more: false,
         };
+        if (action === "preparation-settings" && itemId === "reset" && !read) {
+          for (const [key, message] of Object.entries(workflow.messages))
+            if (message.identity.deal_id === id) delete workflow.messages[key];
+          return save({ acknowledged: true });
+        }
         if (!action) return order;
         break;
       }
       case "operations": if (state.operations[id]) return state.operations[id]; break;
-      case "whatifs": if (read && state.forks[id]) return state.forks[id]; break;
+      case "whatifs": {
+        const fork = required(state.forks[id], "scenario");
+        if (read) return fork;
+        if (action === "apply") {
+          const order = find(state.deals, fork.deal_id);
+          if (order.is_stale || order.live_evaluation_id !== fork.source_evaluation_id)
+            throw new DemoError("Re-evaluate the current order before applying a scenario.", "STALE_INPUTS", 409);
+          const delay = fork.changes.find(change => change.kind === "customer_delay_days");
+          const paymentDays = delay?.kind === "customer_delay_days" ? (order.inputs.payment_days ?? 0) + delay.value : order.inputs.payment_days;
+          return replace(state.deals, { ...order, inputs: { ...order.inputs, payment_days: paymentDays }, is_stale: true, version: order.version + 1, input_version: order.input_version + 1 });
+        }
+        break;
+      }
+      case "messages": {
+        const message = required(workflow.messages[id], "message");
+        if (read) return message;
+        if (action === "review") return save(workflow.messages[id] = { ...message, reviewed: true });
+        if (method === "PATCH") {
+          const identity = { ...message.identity, revision: message.identity.revision + 1 };
+          for (const key of ["subject", "body", "recipient"] as const)
+            if (typeof input[key] === "string") identity[key] = input[key];
+          return save(workflow.messages[id] = { ...message, identity, reviewed: false, preparation_hash: crypto.randomUUID() });
+        }
+        break;
+      }
+      case "bundles": {
+        const bundle = required(workflow.bundles[id], "bundle");
+        if (read) return bundle;
+        canApprove();
+        const order = find(state.deals, bundle.manifest.deal_id);
+        if (bundle.manifest.evaluation_id !== order.live_evaluation_id || order.is_stale)
+          throw new DemoError("Prepare a fresh bundle for the current evaluation.", "STALE_INPUTS", 409);
+        if (action === "approvals") {
+          const decision = input.decision === "approved" ? "approved" : "rejected";
+          const grant = String(input.step_up_grant_id);
+          if (decision === "approved" && grants.get(grant) !== bundle.bundle_hash)
+            throw new DemoError("Enter the demo approval code again.", "STEP_UP_INVALID", 422);
+          grants.delete(grant);
+          const approval = demoApproval(bundle, decision);
+          workflow.approvals[approval.id] = approval;
+          workflow.bundles[id] = { ...bundle, approval_id: approval.id, allowed_actions: decision === "approved" ? ["execute", "revoke"] : [] };
+          return save(approval);
+        }
+        if (action === "execute") {
+          const approval = required(workflow.approvals[bundle.approval_id ?? ""], "approval");
+          if (approval.id !== input.approval_id || approval.revoked_at || approval.decision !== "approved")
+            throw new DemoError("Approve the bundle before running this simulation.", "FORBIDDEN", 403);
+          if (bundle.run_id) return required(state.operations[required(workflow.runs[bundle.run_id], "run").operation_id], "operation");
+          const runId = crypto.randomUUID();
+          const op = complete(order, "execute", runId, `/businesses/${business}/execution-runs/${runId}`);
+          workflow.runs[runId] = demoRun(bundle, approval, op);
+          workflow.bundles[id] = { ...bundle, run_id: runId, allowed_actions: [] };
+          const status = bundle.manifest.kind === "commit_plan" ? "committed" : bundle.manifest.kind === "send_message" ? "awaiting_reply" : "awaiting_approval";
+          const negotiationRound = (order.negotiation_round ?? 0) + (bundle.manifest.kind === "send_message" ? 1 : 0);
+          replace(state.deals, { ...order, status, negotiation_round: negotiationRound, version: order.version + 1 });
+          return op;
+        }
+        break;
+      }
+      case "approvals": {
+        const approval = required(workflow.approvals[id], "approval");
+        if (read) return approval;
+        canApprove();
+        if (action === "revoke") {
+          const bundle = required(workflow.bundles[approval.bundle_id], "bundle");
+          workflow.bundles[approval.bundle_id] = { ...bundle, allowed_actions: ["approve", "reject"] };
+          return save(workflow.approvals[id] = { ...approval, revoked_at: new Date().toISOString() });
+        }
+        break;
+      }
+      case "execution-runs": if (read) return required(workflow.runs[id], "run"); break;
       case "evaluations": {
         const order = state.deals.find(deal => deal.live_evaluation_id === id);
         if (!order) break;
@@ -333,12 +537,37 @@ export function createDemoService(storage?: Pick<Storage, "getItem" | "setItem">
         currency: "BDT", exponent: 2,
       };
       case "exports": if (read && action === "download" && state.exports[id]) return state.exports[id]; break;
-      case "capabilities": return {};
+      case "capabilities": return {
+        contract_version: "api.v1", sandbox_only: true, llm_mode: "recorded",
+        capabilities: ["order_evaluation", "what_if", "document_extraction", "sandbox_execution"].map(name => ({
+          name, status: "implemented", reason: "Local demo simulation", phase: "P7",
+        })),
+      };
       case "payees":
       case "financing-offers":
       case "cash-events":
       case "invitations": {
         const items = state.collections[resource] ??= [];
+        if (resource === "payees" && id && action === "accounts") {
+          find(items, id);
+          const accounts = state.accounts[id] ??= [];
+          if (read) return page(accounts, url.searchParams);
+          if (!itemId) {
+            const account: AccountView = {
+              id: crypto.randomUUID(), payee_id: id, version: 1, last4: String(input.account_number ?? "").slice(-4),
+              bank_name: String(input.bank_name), status: "pending", verified_by: null, verified_at: null, verification_source: null,
+            };
+            accounts.push(account);
+            return save(account);
+          }
+          const account = find(accounts, itemId);
+          return replace(accounts, {
+            ...account, version: account.version + 1, status: command === "verify" ? "verified" : "revoked",
+            verified_by: command === "verify" ? "demo-user" : account.verified_by,
+            verified_at: command === "verify" ? new Date().toISOString() : account.verified_at,
+            verification_source: command === "verify" ? "owner_attestation" : account.verification_source,
+          });
+        }
         if (resource === "cash-events" && id === "export" && !read) {
           const rows = ["date,inflow_minor,outflow_minor,net_minor", ...series.map(point =>
             [point.date, point.inflow_minor, point.outflow_minor, point.net_minor].join(","),
@@ -347,9 +576,23 @@ export function createDemoService(storage?: Pick<Storage, "getItem" | "setItem">
         }
         if (!id && read) return page(items, url.searchParams);
         if (!id) {
-          const item = { ...input, id: crypto.randomUUID(), version: 1, archived_at: null };
+          const itemId = crypto.randomUUID();
+          const invitation = resource === "invitations" ? {
+            expires_at: expiresSoon(), accepted_at: null, revoked_at: null,
+            invitation_url: `/auth/invitations/accept#token=${itemId}`,
+            delivery: { status: "not_requested", attempts: 0, last_attempt_at: null, accepted_at: null, delivered_at: null, failure_code: null },
+          } : {};
+          const item = { ...input, ...invitation, id: itemId, version: 1, archived_at: null };
           items.push(item);
           return save(item);
+        }
+        if (resource === "invitations" && !read && ["reissue", "revoke"].includes(action)) {
+          const item = find(items, id);
+          const next = {
+            ...item, version: (item.version ?? 0) + 1,
+            ...(action === "reissue" ? { expires_at: expiresSoon(), revoked_at: null } : { revoked_at: new Date().toISOString() }),
+          };
+          return replace(items, next);
         }
         if (action === "archive" || action === "void" || action === "revoke")
           return replace(items, { ...find(items, id), archived_at: new Date().toISOString() });
@@ -360,8 +603,24 @@ export function createDemoService(storage?: Pick<Storage, "getItem" | "setItem">
         if (!action) return find(items, id);
         return page([], url.searchParams);
       }
-      case "members":
-      case "notifications":
+      case "members": {
+        if (read) return page(state.members, url.searchParams);
+        const index = state.members.findIndex(member => member.user_id === id);
+        const member = required(state.members[index], "member");
+        return save(state.members[index] = {
+          ...member, version: member.version + 1, revoked_at: action === "revoke" ? new Date().toISOString() : member.revoked_at,
+          role: demoRoles.find((role): role is Member["role"] => role !== "admin" && role === input.role) ?? member.role,
+        });
+      }
+      case "notifications": {
+        if (read) return page(state.notifications, url.searchParams);
+        const readAt = new Date().toISOString();
+        if (id === "read") {
+          state.notifications = state.notifications.map(notification => ({ ...notification, read_at: readAt }));
+          return save({ request_id: crypto.randomUUID(), completed: true });
+        }
+        return replace(state.notifications, { ...find(state.notifications, id), read_at: readAt });
+      }
       case "audit": return page([], url.searchParams);
     }
     throw new DemoError("This action has no simulation in the frontend demo.", "DEMO_UNAVAILABLE", 422);

@@ -40,6 +40,7 @@ import * as fitEngine from '@/lib/mock/order-fitting';
 import type { AdvancePolicy, FitAction, FitResult, FitSearch, Recommendation } from '@/lib/mock/order-fitting';
 import { readPolicy, writePolicy, type StoredPolicy } from '@/lib/mock/policy-store';
 import * as mock from '@/lib/mock/data';
+import { demoReportOtp } from '@/lib/mock/report';
 
 const isMock = config.dataMode === 'mock';
 const wait = <T,>(v: T, ms = 350) => new Promise<T>((r) => setTimeout(() => r(v), ms));
@@ -1223,7 +1224,7 @@ export function useVerifyLinkOtp() {
     gcTime: 0,
     mutationFn: async (v: { attemptId: string; otp: string; key: string }) => {
       if (!isMock) return applinkApi.verifySubscriptionOtp(b, v.attemptId, v.otp, v.key);
-      if (v.otp.length < 6) throw new ApiError('Invalid code', 'OTP_INVALID', 0);
+      if (v.otp !== demoReportOtp) throw new ApiError('Use the displayed demo code.', 'OTP_INVALID', 422);
       mockSub = mock.mockLinkedSubscription;
       return wait(mockSub);
     },

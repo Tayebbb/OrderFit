@@ -10,6 +10,8 @@ import type { SubscriptionView } from '@/lib/api/applink';
 import { asciiDigits } from '@/lib/format';
 import { usePrefs, type StringKey } from '@/lib/i18n';
 import { frequencyKey } from '@/lib/status';
+import { config } from '@/lib/config';
+import { demoReportOtp } from '@/lib/mock/report';
 
 export default function LinkNumber() {
   const { t } = usePrefs();
@@ -66,6 +68,7 @@ function LinkNumberForm({ view }: { view: SubscriptionView }) {
       ) : !attempt ? (
         <>
           <Field label={t('phone')} value={msisdn} onChangeText={(value) => setMsisdn(asciiDigits(value))} keyboardType="phone-pad" autoComplete="tel" placeholder="01XXXXXXXXX" />
+          {config.dataMode === 'mock' && <Button variant="outline" label="Use sample number" onPress={() => setMsisdn('01700000000')} />}
           <Card tone="soft" style={{ padding: 0, overflow: 'hidden', borderRadius: 14 }}>
             <T style={{ padding: 14, paddingBottom: 6, fontFamily: fonts.textBold }}>{t('consentTitle')}</T>
             <SummaryRow label={t('planName')} value={plan?.name ?? '—'} />
@@ -86,7 +89,7 @@ function LinkNumberForm({ view }: { view: SubscriptionView }) {
         </>
       ) : (
         <>
-          <Banner tone="good">{t('otpSent')}</Banner>
+          <Banner tone="good">{config.dataMode === 'mock' ? `Sample verification code: ${demoReportOtp}` : t('otpSent')}</Banner>
           <Field label={t('enterOtp')} value={otp} keyboardType="number-pad" autoComplete="one-time-code"
             onChangeText={(value) => setOtp(asciiDigits(value).replace(/[^0-9]/g, '').slice(0, 6))} />
           {!view.signup_available ? <Banner tone="soft">{t('paymentUnavailable')}</Banner> : null}

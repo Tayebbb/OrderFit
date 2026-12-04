@@ -15,9 +15,9 @@ export function ApprovalControls({ stage, allowed, approval, run, grant, busy, a
   const canDecide = allowed.includes("approve");
   return <div className="space-y-3">
     {stage === "awaiting_decision" && canDecide && <form className="space-y-2 rounded border p-3" onSubmit={e => { e.preventDefault(); submit(); }} autoComplete="off">
-      <p className="text-sm">Approving needs your password again, bound to this exact bundle hash. It is sent once, never stored, and the grant expires within five minutes.</p>
+      <p className="text-sm">Use the sample approval code <code>demo</code> to approve this bundle.</p>
       {grant ? <p className="text-sm">Re-authenticated for this bundle until {when(grant.expiresAt)}. The approval has not been recorded yet; retry below.</p>
-        : <label className="block text-sm">Password<input className={field} type="password" name="stepup-password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} /></label>}
+        : <label className="block text-sm">Demo approval code<input className={field} type="password" name="stepup-password" autoComplete="off" value={password} onChange={e => setPassword(e.target.value)} /></label>}
       <div className="flex gap-2"><button type="submit" className={primary} disabled={busy || (!grant && !password)}>{grant ? "Retry recording approval" : "Re-authenticate and approve this exact bundle"}</button><button type="button" className={button} disabled={busy} onClick={reject}>Reject (no password needed)</button></div>
     </form>}
     {stage === "awaiting_decision" && !canDecide && <p className="text-sm">Only an owner or risk officer can approve or reject.</p>}

@@ -33,6 +33,20 @@ test("demo routes, pipeline search and role switching work without network servi
   await expect(page.getByRole("button", { name: "Re-evaluate" })).toBeEnabled();
   await page.getByRole("button", { name: "Re-evaluate" }).click();
   await expect(page.getByRole("button", { name: "Re-evaluate" })).toBeEnabled();
+  await page.goto(`/deals/${demoOrderIds[0]}/negotiate`);
+  await page.getByRole("button", { name: "Use sample recipient" }).click();
+  await page.getByRole("button", { name: "Generate Message Draft" }).click();
+  await page.getByPlaceholder("Sign off: 'I reviewed terms and recipient.'").fill("I reviewed the sample terms and recipient.");
+  await page.getByRole("button", { name: "Approve Draft" }).click();
+  await page.getByRole("button", { name: "Prepare send bundle" }).click();
+  await page.getByLabel("Demo approval code").fill("demo");
+  await page.getByRole("button", { name: "Re-authenticate and approve this exact bundle" }).click();
+  await page.getByRole("button", { name: "Execute in sandbox" }).click();
+  await expect(page.getByText("Run succeeded", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Record incoming reply" }).click();
+  await page.getByRole("button", { name: "Use sample reply" }).click();
+  await page.getByRole("button", { name: "Submit Reply for Parsing" }).click();
+  await expect(page.getByRole("heading", { name: "Incoming Counter-Proposals (1)" })).toBeVisible();
   for (const path of [
     "/cash-flow", "/deals/customers", "/deals/new", "/deals/sources", "/financing",
     "/payees", "/risk-constraints", "/audit-log", "/settings", "/users", "/useraccess",

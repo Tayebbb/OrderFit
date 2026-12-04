@@ -851,6 +851,9 @@ export function PreparationWorkspace({
                     value={recipient}
                     onChange={e => setRecipient(e.target.value)}
                   />
+                  <button type="button" className="text-xs underline" onClick={() => setRecipient("buyer@example.test")}>
+                    Use sample recipient
+                  </button>
                 </div>
 
                 <button
@@ -1244,6 +1247,9 @@ function MessageCard({
 
       {isReplying && (
         <div className="pt-2 space-y-2">
+          <button type="button" className="text-xs underline" onClick={() => setReplyText("We can pay a 20% advance and the balance 30 days after delivery.")}>
+            Use sample reply
+          </button>
           <textarea
             className={inputClass}
             rows={3}

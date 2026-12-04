@@ -15,6 +15,7 @@ import { ApiError, NetworkError } from '@/lib/api/client';
 import { config } from '@/lib/config';
 import { asciiDigits, formatMoney } from '@/lib/format';
 import { usePrefs, type StringKey } from '@/lib/i18n';
+import { sampleApparelOrder } from '@/lib/mock/sample-order';
 
 type OrderDraft = { ref: string; customerId: string | null; orderValueTaka: string; paymentDays: string; costTaka: string; costDate: string; startDate: string; deliveryDate: string };
 
@@ -131,6 +132,18 @@ export default function NewOrder() {
       {step === 1 ? (
         <>
           <Heading title={t('orderQ')} subtitle={t('orderQSub')} />
+          {isMock && (
+            <Button label="Use sample Apparel order" variant="outline" disabled={!customersQuery.data?.items.length} onPress={() => {
+              const buyer = customersQuery.data?.items[0];
+              if (!buyer) return;
+              setD(sampleApparelOrder(buyer.id));
+              setOrderCurrency('BDT');
+              setCostCurrency('BDT');
+              setFabric('42000');
+              setQuantity('100');
+              setPackaging(null);
+            }} />
+          )}
           <Field label={t('orderCode')} value={d.ref} onChangeText={set('ref')} autoCapitalize="characters" maxLength={64} />
           <Button label="Currency converter" variant="outline" onPress={()=>router.push('/more/currency')} />
           <CurrencyPicker label="Buyer currency" value={orderCurrency} onChange={setOrderCurrency} />
