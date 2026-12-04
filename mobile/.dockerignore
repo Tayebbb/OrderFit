@@ -1,7 +1,0 @@
-.env*
-.expo
-node_modules
-.git
-.claude
-.tmp
-dist
