@@ -1,4 +1,4 @@
-import { ApiError, NetworkError, SESSION_EXPIRED_EVENT, apiPath, get, mutate, mutateUpload } from "./orderfit-api";
+import { ApiError, get, mutate, mutateUpload } from "./orderfit-api";
 import { documentDownloadPath, safeDownloadName } from "./p7-model";
 import { saveBlob } from "./p7-api";
 
@@ -28,9 +28,6 @@ export const uploadDocument = (businessId: string, dealId: string, meta: Version
 export async function downloadDocument(businessId: string, doc: Pick<DocumentView, "id" | "deal_id" | "original_filename">) {
   const path = documentDownloadPath(businessId, doc.deal_id, doc.id);
   if (!path) throw new ApiError("The document identifiers were not in the expected form, so nothing was downloaded.", "INVALID_DOCUMENT_LINK", 0);
-  let response: Response;
-  try { response = await fetch(apiPath(path), { credentials: "include", cache: "no-store" }); } catch { throw new NetworkError(); }
-  if (response.status === 401 && typeof window !== "undefined") window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
-  if (!response.ok) throw new ApiError(response.status === 404 ? "The stored file was not found." : "Could not download the document.", response.status === 401 ? "UNAUTHENTICATED" : response.status === 404 ? "NOT_FOUND" : "DOWNLOAD_FAILED", response.status);
-  saveBlob(new Blob([await response.blob()], { type: "application/octet-stream" }), safeDownloadName(doc.original_filename));
+  void businessId; void path;
+  saveBlob(new Blob(["OrderFit demo document\n\nThis standalone build uses mock data."], { type: "text/plain" }), safeDownloadName(doc.original_filename));
 }

@@ -7,9 +7,6 @@ export interface ServerAuthVerification {
 }
 
 /** Local demo admin session for the standalone extraction. */
-export async function verifyAdminSessionServer(
-  _sessionToken?: string | null,
-  _csrfToken?: string | null,
-): Promise<ServerAuthVerification> {
+export async function verifyAdminSessionServer(): Promise<ServerAuthVerification> {
   return { authenticated: true, isAdmin: true, email: "demo@orderfit.local", userId: "demo-user" };
 }

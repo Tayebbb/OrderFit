@@ -10,13 +10,14 @@ import {
 assert.equal(resolveDataMode(undefined, 'development'), 'mock');
 assert.equal(resolveDataMode(undefined, 'test'), 'mock');
 assert.equal(resolveDataMode('mock', 'production'), 'mock');
-assert.equal(resolveDataMode(undefined, 'production'), 'live');
-assert.equal(resolveDataMode('live', 'development'), 'live');
+assert.equal(resolveDataMode(undefined, 'production'), 'mock');
+assert.equal(resolveDataMode('live', 'development'), 'mock');
 
-assert.equal(resolveApiUrl(undefined, 'mock'), 'http://127.0.0.1:8001');
-assert.equal(resolveApiUrl(undefined, 'live'), hostedApiUrl);
-assert.equal(resolveApiUrl('https://orderfit-api.onrender.com/', 'live'), hostedApiUrl);
-assert.equal(resolveApiUrl('http://10.0.2.2:8001', 'live'), 'http://10.0.2.2:8001');
+assert.equal(resolveApiUrl(undefined, 'mock'), '');
+assert.equal(resolveApiUrl(undefined, 'live'), '');
+assert.equal(resolveApiUrl('https://orderfit-api.onrender.com/', 'live'), '');
+assert.equal(resolveApiUrl('http://10.0.2.2:8001', 'live'), '');
+assert.equal(hostedApiUrl, '');
 
 const saved = new Map();
 const storage = {
@@ -33,4 +34,4 @@ clearWebSessionToken(storage);
 assert.equal(readWebSessionToken(storage), null);
 assert.equal(readWebSessionToken(null), null);
 
-console.log('Live client config and web session storage checks passed.');
+console.log('Standalone mock-only config and web session storage checks passed.');
